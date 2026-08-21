@@ -1,0 +1,67 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: yu-ai-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: yu_ai_agent
+      POSTGRES_USER: yu_agent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: Asia/Shanghai
+    volumes:
+      - yu_ai_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yu_agent -d yu_ai_agent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - yu_ai_network
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: yu-ai-backend
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      POSTGRES_URL: jdbc:postgresql://postgres:5432/yu_ai_agent
+      POSTGRES_USER: yu_agent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY}
+      SEARCHAPI_KEY: ${SEARCHAPI_KEY:-}
+      AMAP_MAPS_API_KEY: ${AMAP_MAPS_API_KEY}
+      MCP_NPX_COMMAND: npx
+      SPRING_AI_MCP_CLIENT_REQUEST_TIMEOUT: 180s
+      TZ: Asia/Shanghai
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - yu_ai_backend_files:/app/tmp
+    expose:
+      - "8123"
+    networks:
+      - yu_ai_network
+
+  frontend:
+    build:
+      context: ./yu-ai-agent-frontend
+      dockerfile: Dockerfile
+    container_name: yu-ai-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:8080:80"
+    networks:
+      - yu_ai_network
+
+volumes:
+  yu_ai_postgres_data:
+  yu_ai_backend_files:
+
+networks:
+  yu_ai_network:
+    driver: bridge

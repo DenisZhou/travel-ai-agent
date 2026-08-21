@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+*.log
+*.zip
+target
+tmp
+.git
+.idea
+.vscode
+yu-ai-agent-frontend
+yu-image-search-mcp-server

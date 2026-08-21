@@ -1,0 +1,72 @@
+spring:
+  application:
+    name: yu-ai-agent
+  profiles:
+    active: local
+  datasource:
+    url: ${POSTGRES_URL:jdbc:postgresql://localhost:5432/yu_ai_agent}
+    username: ${POSTGRES_USER:postgres}
+    password: ${POSTGRES_PASSWORD:postgres}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  ai:
+    dashscope:
+      # 从环境变量读取，避免将真实密钥提交到代码仓库
+      api-key: ${DASHSCOPE_API_KEY}
+      chat:
+        options:
+          model: qwen-plus
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        model: gemma3:1b
+    mcp:
+      client:
+        stdio:
+          connections:
+            amap-maps:
+              # Windows 本地默认使用 npx.cmd；Linux 部署时设置 MCP_NPX_COMMAND=npx
+              command: ${MCP_NPX_COMMAND:npx.cmd}
+              args:
+                - -y
+                - '@amap/amap-maps-mcp-server'
+              env:
+                # 由 Spring Environment 解析，不在配置文件中保存真实密钥
+                AMAP_MAPS_API_KEY: ${AMAP_MAPS_API_KEY}
+# 临时注释掉，便于大家开发调试和部署（实际需要启动 PgVector 数据库）
+#    vectorstore:
+#      pgvector:
+#        index-type: HNSW
+#        dimensions: 1536
+#        distance-type: COSINE_DISTANCE
+#        max-document-batch-size: 10000 # Optional: Maximum number of documents per batch
+server:
+  port: 8123
+  servlet:
+    context-path: /api
+# springdoc-openapi config
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+  group-configs:
+    - group: 'default'
+      paths-to-match: '/**'
+      packages-to-scan: com.yupi.yuaiagent.controller
+# knife4j config
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+# searchAPI
+search-api:
+  # 从环境变量读取；未配置时基础对话仍可启动，但联网搜索不可用
+  api-key: ${SEARCHAPI_KEY:}
+# 修改日志级别，查看 Spring AI 更多调用细节
+logging:
+  level:
+    org.springframework.ai: DEBUG
